@@ -6,6 +6,13 @@ import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import "./styles.css";
 
+// Boot the Novus by Pendo SDK once, as an anonymous visitor. AuthProvider identifies the signed-in user.
+pendo.initialize({
+  visitor: {
+    id: "",
+  },
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
