@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button, Notice } from "@crewdesk/ui";
+import { trackEvent } from "../analytics/pendo";
 import { sendCopilotMessage, type ChatMessage } from "../api/copilot";
 
 const SUGGESTED_PROMPTS = [
@@ -35,6 +36,13 @@ export function CopilotPanel({ onClose }: { onClose: () => void }) {
     try {
       const reply = await sendCopilotMessage(conversationId, conversation);
       setMessages((current) => [...current, reply.message]);
+      trackEvent("Copilot reply received", {
+        conversation_id: reply.conversationId,
+        prompt_count: conversation.filter((message) => message.role === "user").length,
+        is_suggested_prompt: SUGGESTED_PROMPTS.includes(prompt),
+        prompt_length: prompt.length,
+        reply_length: reply.message.content.length,
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {

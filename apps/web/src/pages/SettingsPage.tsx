@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button, Card, Notice, PageHeader, TextField } from "@crewdesk/ui";
+import { trackEvent } from "../analytics/pendo";
 import { authApi } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
 
@@ -15,8 +16,13 @@ export function SettingsPage() {
     setSaved(false);
     setError(null);
     try {
-      setUser(await authApi.updateProfile({ name, email }));
+      const updated = await authApi.updateProfile({ name, email });
+      setUser(updated);
       setSaved(true);
+      trackEvent("Profile updated", {
+        name_changed: updated.name !== user?.name,
+        email_changed: updated.email !== user?.email,
+      });
     } catch (e) {
       setError((e as Error).message);
     }
