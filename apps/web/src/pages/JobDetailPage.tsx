@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button, Notice, PageHeader } from "@crewdesk/ui";
+import { trackEvent } from "../analytics/pendo";
 import { customersApi } from "../api/customers";
 import { jobsApi } from "../api/jobs";
 import type { Customer, Job, JobFields } from "../api/types";
@@ -26,8 +27,17 @@ export function JobDetailPage() {
   const saveJob = async (fields: JobFields) => {
     try {
       setError(null);
-      setJob(await jobsApi.update(jobId, fields));
+      const updated = await jobsApi.update(jobId, fields);
+      setJob(updated);
       setSaved(true);
+      trackEvent("Job updated", {
+        job_id: updated.id,
+        job_status: updated.status,
+        previous_status: job?.status ?? "unknown",
+        status_changed: job !== null && job.status !== updated.status,
+        job_priority: updated.priority,
+        is_assigned: updated.assignedUserId !== null,
+      });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -36,6 +46,11 @@ export function JobDetailPage() {
   const deleteJob = async () => {
     try {
       await jobsApi.remove(jobId);
+      trackEvent("Job deleted", {
+        job_id: jobId,
+        job_status: job?.status ?? "unknown",
+        job_priority: job?.priority ?? "unknown",
+      });
       navigate("/jobs");
     } catch (e) {
       setError((e as Error).message);

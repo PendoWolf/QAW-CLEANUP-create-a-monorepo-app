@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { DataTable, Notice, PageHeader, formatDate } from "@crewdesk/ui";
+import { trackEvent } from "../analytics/pendo";
 import { customersApi } from "../api/customers";
 import { jobsApi } from "../api/jobs";
 import type { Customer, Job, JobFields } from "../api/types";
@@ -27,6 +28,12 @@ export function JobsPage() {
       const job = await jobsApi.create(fields);
       setJobs((current) => [...current, job].sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor)));
       setCreated(job.title);
+      trackEvent("Job created", {
+        job_id: job.id,
+        job_status: job.status,
+        job_priority: job.priority,
+        is_assigned: job.assignedUserId !== null,
+      });
     } catch (e) {
       setError((e as Error).message);
     }

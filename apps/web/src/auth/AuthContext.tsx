@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { trackEvent } from "../analytics/pendo";
 import { authApi } from "../api/auth";
 import { clearSessionToken, readSessionToken, saveSessionToken } from "../api/client";
 import type { Account, User } from "../api/types";
@@ -66,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSessionToken(session.token);
     setUser(session.user);
     setAccount(session.account);
+    // The API accepted the credentials and the session token is saved.
+    trackEvent("Signed in", { user_role: session.user.role, account_plan: session.account.plan });
   }, []);
 
   const signOut = useCallback(async () => {
@@ -79,6 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The install script does not queue clearSession, so skip it if the SDK has not loaded yet.
       pendo.clearSession?.();
     }
+    // Only reached when the API ended the session. The stored token is cleared in `finally`.
+    trackEvent("Signed out");
   }, []);
 
   const value = useMemo(
